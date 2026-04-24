@@ -23,10 +23,24 @@
           关于
         </a-menu-item>
       </a-menu>
-      <a-button type="primary" class="login-btn" @click="navigateTo('/doctor/login')">
-        <UserOutlined />
-        医生登录
-      </a-button>
+      <div class="header-actions">
+        <a-dropdown>
+          <a-button class="lang-btn">
+            <GlobalOutlined />
+            {{ localeLabel }}
+          </a-button>
+          <template #overlay>
+            <a-menu @click="onLangChange">
+              <a-menu-item key="zh">中文</a-menu-item>
+              <a-menu-item key="en">English</a-menu-item>
+            </a-menu>
+          </template>
+        </a-dropdown>
+        <a-button type="primary" class="login-btn" @click="navigateTo('/doctor/login')">
+          <UserOutlined />
+          医生登录
+        </a-button>
+      </div>
     </div>
   </a-layout-header>
 </template>
@@ -34,7 +48,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { HomeOutlined, MessageOutlined, TeamOutlined, InfoCircleOutlined, UserOutlined } from '@ant-design/icons-vue';
+import { HomeOutlined, MessageOutlined, TeamOutlined, InfoCircleOutlined, UserOutlined, GlobalOutlined } from '@ant-design/icons-vue';
+import { localeLabel, setLocale } from '../locales';
 
 const router = useRouter();
 const route = useRoute();
@@ -54,6 +69,10 @@ watch(() => route.path, (newPath) => {
 
 const navigateTo = (path: string) => {
   router.push(path);
+};
+
+const onLangChange = ({ key }: { key: string }) => {
+  setLocale(key as 'zh' | 'en');
 };
 </script>
 
@@ -116,5 +135,15 @@ const navigateTo = (path: string) => {
 .login-btn:hover {
   background: #73d13d;
   border-color: #73d13d;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-btn {
+  cursor: pointer;
 }
 </style>

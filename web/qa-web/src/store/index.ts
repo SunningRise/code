@@ -1,27 +1,33 @@
 import { reactive } from 'vue';
-import doctorData from '../data/doctor-user-list.json';
 import patientData from '../data/patient-user.json';
 import questionData from '../data/question-list.json';
 
 export interface Doctor {
   id: string;
   username: string;
-  password: string;
   name: string;
+  nameEn: string;
   title: string;
+  titleEn: string;
   department: string;
+  departmentEn: string;
   avatar: string;
   experience: string;
+  experienceEn: string;
   specialties: string[];
+  specialtiesEn: string[];
   isActive: boolean;
 }
 
 export interface Patient {
   id: string;
   name: string;
+  nameEn?: string;
   birthday: string;
   phone: string;
   gender: string;
+  username?: string;
+  password?: string;
 }
 
 export interface Question {
@@ -45,9 +51,22 @@ interface State {
   currentPatient: Patient | null;
 }
 
+const API_BASE = 'http://localhost:8080/api';
+
+const defaultPatient: Patient = {
+  id: 'patient_admin',
+  name: '系统用户',
+  nameEn: 'System User',
+  birthday: '2000-01-01',
+  phone: '',
+  gender: '',
+  username: 'admin',
+  password: '123',
+};
+
 const state = reactive<State>({
-  doctors: doctorData as Doctor[],
-  patients: patientData as Patient[],
+  doctors: [],
+  patients: [...patientData as Patient[], defaultPatient],
   questions: questionData as Question[],
   currentDoctor: null,
   currentPatient: null,
@@ -55,6 +74,28 @@ const state = reactive<State>({
 
 export const store = {
   state,
+
+  async fetchDoctors(): Promise<void> {
+    try {
+      const res = await fetch(`${API_BASE}/doctors`);
+      if (res.ok) {
+        state.doctors = await res.json();
+      }
+    } catch (e) {
+      console.error('Failed to fetch doctors:', e);
+    }
+  },
+
+  async fetchActiveDoctors(): Promise<void> {
+    try {
+      const res = await fetch(`${API_BASE}/doctors/active`);
+      if (res.ok) {
+        state.doctors = await res.json();
+      }
+    } catch (e) {
+      console.error('Failed to fetch active doctors:', e);
+    }
+  },
 
   loginDoctor(username: string, password: string): Doctor | null {
     const doctor = state.doctors.find(
@@ -89,6 +130,17 @@ export const store = {
 
     state.currentPatient = patient;
     return patient;
+  },
+
+  loginPatient(username: string, password: string): Patient | null {
+    const patient = state.patients.find(
+      p => p.username === username && p.password === password
+    );
+    if (patient) {
+      state.currentPatient = patient;
+      return patient;
+    }
+    return null;
   },
 
   logoutPatient() {

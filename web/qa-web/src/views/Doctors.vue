@@ -1,8 +1,8 @@
 <template>
   <div class="doctors-page">
     <div class="page-header">
-      <h1>医生团队</h1>
-      <p>我们的专业医疗团队随时为您服务</p>
+      <h1>{{ t('doctorsPage.title') }}</h1>
+      <p>{{ t('doctorsPage.subtitle') }}</p>
     </div>
 
     <div class="doctors-container">
@@ -17,16 +17,16 @@
             <img :src="doctor.avatar" :alt="doctor.name" class="doctor-avatar" />
             <a-badge
               :status="doctor.isActive ? 'processing' : 'default'"
-              :text="doctor.isActive ? '在线' : '离线'"
+              :text="doctor.isActive ? t('doctorsPage.online') : t('doctorsPage.offline')"
             />
           </div>
           <div class="card-body">
-            <h3>{{ doctor.name }}</h3>
-            <p class="doctor-title">{{ doctor.title }}</p>
-            <p class="doctor-department">{{ doctor.department }}</p>
-            <p class="doctor-experience">{{ doctor.experience }}</p>
+            <h3>{{ isEn ? doctor.nameEn : doctor.name }}</h3>
+            <p class="doctor-title">{{ isEn ? doctor.titleEn : doctor.title }}</p>
+            <p class="doctor-department">{{ isEn ? doctor.departmentEn : doctor.department }}</p>
+            <p class="doctor-experience">{{ isEn ? doctor.experienceEn : doctor.experience }}</p>
             <div class="doctor-specialties">
-              <a-tag v-for="specialty in doctor.specialties" :key="specialty" color="blue">
+              <a-tag v-for="(specialty, idx) in (isEn ? doctor.specialtiesEn : doctor.specialties)" :key="idx" color="blue">
                 {{ specialty }}
               </a-tag>
             </div>
@@ -38,7 +38,7 @@
               :disabled="!doctor.isActive"
               @click="goToConsultation(doctor)"
             >
-              {{ doctor.isActive ? '进入诊室' : '暂未开放' }}
+              {{ doctor.isActive ? t('doctorsPage.enter') : t('doctorsPage.closed') }}
             </a-button>
           </div>
         </a-card>
@@ -48,11 +48,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { store, Doctor } from '../store';
+import { t, getLocale } from '../locales';
 
 const router = useRouter();
+
+const isEn = computed(() => getLocale() === 'en');
+
+onMounted(() => {
+  if (store.state.doctors.length === 0) {
+    store.fetchDoctors();
+  }
+});
 
 const allDoctors = computed(() => store.state.doctors);
 

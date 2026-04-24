@@ -3,49 +3,100 @@
     <div class="consultation-container">
       <div v-if="!currentPatient" class="auth-section">
         <div class="auth-card">
-          <h1>患者身份验证</h1>
-          <p>请输入您的姓名和生日以验证身份</p>
-          <a-form
-            :model="authForm"
-            :rules="authRules"
-            @finish="verifyPatient"
-            layout="vertical"
-          >
-            <a-form-item label="姓名" name="name">
-              <a-input
-                v-model:value="authForm.name"
-                size="large"
-                placeholder="请输入您的姓名"
+          <h1>{{ t('consultation.loginTitle') }}</h1>
+          <p>{{ t('consultation.loginSubtitle') }}</p>
+          <a-tabs v-model:activeKey="activeTab" centered>
+            <a-tab-pane key="verify" :tab="t('consultation.tabVerify')">
+              <a-form
+                :model="authForm"
+                :rules="authRules"
+                @finish="verifyPatient"
+                layout="vertical"
               >
-                <template #prefix>
-                  <UserOutlined />
-                </template>
-              </a-input>
-            </a-form-item>
+                <a-form-item :label="t('consultation.verifyNameLabel')" name="name">
+                  <a-input
+                    v-model:value="authForm.name"
+                    size="large"
+                    :placeholder="t('consultation.verifyNamePlaceholder')"
+                  >
+                    <template #prefix>
+                      <UserOutlined />
+                    </template>
+                  </a-input>
+                </a-form-item>
 
-            <a-form-item label="生日" name="birthday">
-              <a-date-picker
-                v-model:value="authForm.birthday"
-                size="large"
-                format="YYYY-MM-DD"
-                placeholder="请选择您的生日"
-                style="width: 100%"
+                <a-form-item :label="t('consultation.verifyBirthdayLabel')" name="birthday">
+                  <a-date-picker
+                    v-model:value="authForm.birthday"
+                    size="large"
+                    format="YYYY-MM-DD"
+                    :placeholder="t('consultation.verifyBirthdayPlaceholder')"
+                    style="width: 100%"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-button type="primary" html-type="submit" size="large" block>
+                    {{ t('consultation.verifyBtn') }}
+                  </a-button>
+                </a-form-item>
+              </a-form>
+
+              <a-alert
+                :message="t('consultation.verifyTipTitle')"
+                :description="t('consultation.verifyTipDesc')"
+                type="info"
+                show-icon
               />
-            </a-form-item>
+            </a-tab-pane>
 
-            <a-form-item>
-              <a-button type="primary" html-type="submit" size="large" block>
-                验证身份
-              </a-button>
-            </a-form-item>
-          </a-form>
+            <a-tab-pane key="account" :tab="t('consultation.tabAccount')">
+              <a-form
+                :model="accountForm"
+                :rules="accountRules"
+                @finish="loginByAccount"
+                layout="vertical"
+              >
+                <a-form-item :label="t('consultation.accountLabel')" name="username">
+                  <a-input
+                    v-model:value="accountForm.username"
+                    size="large"
+                    :placeholder="t('consultation.accountPlaceholder')"
+                  >
+                    <template #prefix>
+                      <UserOutlined />
+                    </template>
+                  </a-input>
+                </a-form-item>
 
-          <a-alert
-            message="提示"
-            description="输入任意姓名和生日即可使用。首次输入会自动创建账户,再次输入相同信息即可登录。"
-            type="info"
-            show-icon
-          />
+                <a-form-item :label="t('consultation.passwordLabel')" name="password">
+                  <a-input-password
+                    v-model:value="accountForm.password"
+                    size="large"
+                    :placeholder="t('consultation.passwordPlaceholder')"
+                  >
+                    <template #prefix>
+                      <LockOutlined />
+                    </template>
+                  </a-input-password>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-button type="primary" html-type="submit" size="large" block :loading="accountLoading">
+                    {{ t('consultation.accountBtn') }}
+                  </a-button>
+                </a-form-item>
+              </a-form>
+
+              <a-alert
+                :message="t('consultation.accountTipTitle')"
+                :description="t('consultation.accountTipDesc')"
+                type="info"
+                show-icon
+                closable
+              />
+            </a-tab-pane>
+          </a-tabs>
         </div>
       </div>
 
@@ -54,21 +105,21 @@
           <div class="patient-info">
             <UserOutlined class="patient-icon-large" />
             <div>
-              <h1>{{ currentPatient.name }} 的问诊</h1>
-              <p>欢迎使用在线问诊服务</p>
+              <h1>{{ displayName }} {{ t('consultation.portalTitle') }}</h1>
+              <p>{{ t('consultation.portalSubtitle') }}</p>
             </div>
           </div>
           <div class="portal-actions">
             <a-button @click="logoutPatient">
               <LogoutOutlined />
-              切换用户
+              {{ t('consultation.switchUser') }}
             </a-button>
           </div>
         </div>
 
         <div class="selected-doctor" v-if="selectedDoctor">
           <a-alert
-            :message="`当前诊室: ${selectedDoctor.name} - ${selectedDoctor.department}`"
+            :message="`${t('consultation.currentClinic')}: ${isEn ? selectedDoctor.nameEn : selectedDoctor.name} - ${isEn ? selectedDoctor.departmentEn : selectedDoctor.department}`"
             type="success"
             show-icon
             closable
@@ -78,14 +129,14 @@
 
         <div class="questions-section">
           <div class="section-header">
-            <h2>我的问题</h2>
+            <h2>{{ t('consultation.myQuestions') }}</h2>
             <a-button type="primary" @click="showSubmitModal">
               <PlusOutlined />
-              提交问题
+              {{ t('consultation.submitQuestion') }}
             </a-button>
           </div>
 
-          <a-empty v-if="myQuestions.length === 0" description="您还没有提交过问题" />
+          <a-empty v-if="myQuestions.length === 0" :description="t('consultation.noQuestions')" />
 
           <div v-else class="my-questions-list">
             <a-card
@@ -97,17 +148,17 @@
                 <div class="question-title">
                   <span>{{ question.doctorName }}</span>
                   <a-tag :color="question.status === 'answered' ? 'green' : 'orange'">
-                    {{ question.status === 'answered' ? '已解答' : '待解答' }}
+                    {{ question.status === 'answered' ? t('consultation.answered') : t('consultation.pending') }}
                   </a-tag>
                 </div>
               </template>
               <div class="question-detail">
-                <p class="question-text"><strong>问题:</strong> {{ question.question }}</p>
-                <p class="submit-time">提交时间: {{ formatTime(question.submitTime) }}</p>
+                <p class="question-text"><strong>{{ t('consultation.questionText') }}:</strong> {{ question.question }}</p>
+                <p class="submit-time">{{ t('consultation.submitTime') }}: {{ formatTime(question.submitTime) }}</p>
                 <div v-if="question.status === 'answered'" class="answer-section">
                   <a-divider />
-                  <p class="answer-text"><strong>医生回复:</strong> {{ question.answer }}</p>
-                  <p class="answer-time">回复时间: {{ formatTime(question.answerTime!) }}</p>
+                  <p class="answer-text"><strong>{{ t('consultation.doctorReply') }}:</strong> {{ question.answer }}</p>
+                  <p class="answer-time">{{ t('consultation.replyTime') }}: {{ formatTime(question.answerTime || '') }}</p>
                 </div>
               </div>
             </a-card>
@@ -118,18 +169,18 @@
 
     <a-modal
       v-model:open="submitModalVisible"
-      title="提交问题"
+      :title="t('consultation.submitModalTitle')"
       @ok="submitQuestion"
       @cancel="closeSubmitModal"
       :confirmLoading="submitting"
       width="600px"
     >
       <a-form layout="vertical">
-        <a-form-item label="选择医生" required>
+        <a-form-item :label="t('consultation.selectDoctor')" required>
           <a-select
             v-model:value="questionForm.doctorId"
             size="large"
-            placeholder="请选择您要咨询的医生"
+            :placeholder="t('consultation.selectDoctorPlaceholder')"
             :disabled="!!selectedDoctor"
           >
             <a-select-option
@@ -140,9 +191,9 @@
               <div class="doctor-option">
                 <img :src="doctor.avatar" :alt="doctor.name" class="doctor-option-avatar" />
                 <div>
-                  <div>{{ doctor.name }}</div>
+                  <div>{{ isEn ? doctor.nameEn : doctor.name }}</div>
                   <div style="font-size: 12px; color: #999;">
-                    {{ doctor.title }} · {{ doctor.department }}
+                    {{ isEn ? doctor.titleEn : doctor.title }} · {{ isEn ? doctor.departmentEn : doctor.department }}
                   </div>
                 </div>
               </div>
@@ -150,11 +201,11 @@
           </a-select>
         </a-form-item>
 
-        <a-form-item label="您的问题" required>
+        <a-form-item :label="t('consultation.yourQuestion')" required>
           <a-textarea
             v-model:value="questionForm.question"
             :rows="6"
-            placeholder="请详细描述您的症状或问题..."
+            :placeholder="t('consultation.questionPlaceholder')"
           />
         </a-form-item>
       </a-form>
@@ -169,14 +220,24 @@ import { message } from 'ant-design-vue';
 import dayjs, { Dayjs } from 'dayjs';
 import {
   UserOutlined,
+  LockOutlined,
   LogoutOutlined,
   PlusOutlined
 } from '@ant-design/icons-vue';
 import { store, Doctor } from '../store';
+import { t, getLocale } from '../locales';
 
 const route = useRoute();
+const isEn = computed(() => getLocale() === 'en');
 
 const currentPatient = computed(() => store.state.currentPatient);
+const displayName = computed(() => {
+  if (!currentPatient.value) return '';
+  return isEn.value && currentPatient.value.nameEn
+    ? currentPatient.value.nameEn
+    : currentPatient.value.name;
+});
+
 const myQuestions = computed(() =>
   currentPatient.value
     ? store.getQuestionsByPatient(currentPatient.value.id)
@@ -184,6 +245,7 @@ const myQuestions = computed(() =>
 );
 
 const selectedDoctor = ref<Doctor | null>(null);
+const activeTab = ref('verify');
 
 const authForm = reactive({
   name: '',
@@ -194,6 +256,18 @@ const authRules = {
   name: [{ required: true, message: '请输入姓名' }],
   birthday: [{ required: true, message: '请选择生日' }],
 };
+
+const accountForm = reactive({
+  username: '',
+  password: '',
+});
+
+const accountRules = {
+  username: [{ required: true, message: '请输入账号' }],
+  password: [{ required: true, message: '请输入密码' }],
+};
+
+const accountLoading = ref(false);
 
 const submitModalVisible = ref(false);
 const submitting = ref(false);
@@ -223,7 +297,7 @@ onMounted(() => {
 const verifyPatient = () => {
   const birthday = authForm.birthday?.format('YYYY-MM-DD');
   if (!birthday) {
-    message.error('请选择生日');
+    message.error(t('consultation.birthdayRequired'));
     return;
   }
 
@@ -234,16 +308,32 @@ const verifyPatient = () => {
   store.verifyPatient(authForm.name, birthday);
 
   if (existingPatientCount > 0) {
-    message.success('验证成功,欢迎回来!');
+    message.success(t('consultation.verifySuccessReturn'));
   } else {
-    message.success('首次登录,已为您创建账户!');
+    message.success(t('consultation.verifySuccessNew'));
   }
+};
+
+const loginByAccount = () => {
+  accountLoading.value = true;
+
+  setTimeout(() => {
+    const result = store.loginPatient(accountForm.username, accountForm.password);
+
+    if (result) {
+      message.success(t('consultation.accountSuccess'));
+    } else {
+      message.error(t('consultation.accountFail'));
+    }
+
+    accountLoading.value = false;
+  }, 300);
 };
 
 const logoutPatient = () => {
   store.logoutPatient();
   selectedDoctor.value = null;
-  message.success('已切换用户');
+  message.success(t('consultation.switchUser'));
 };
 
 const clearSelectedDoctor = () => {
@@ -268,12 +358,12 @@ const closeSubmitModal = () => {
 
 const submitQuestion = () => {
   if (!questionForm.doctorId) {
-    message.error('请选择医生');
+    message.error(t('consultation.selectDoctorRequired'));
     return;
   }
 
   if (!questionForm.question.trim()) {
-    message.error('请输入问题');
+    message.error(t('consultation.questionRequired'));
     return;
   }
 
@@ -290,7 +380,7 @@ const submitQuestion = () => {
         question: questionForm.question,
       });
 
-      message.success('问题提交成功');
+      message.success(t('consultation.questionSubmitSuccess'));
       closeSubmitModal();
     }
 
